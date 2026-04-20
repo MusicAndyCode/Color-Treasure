@@ -1,0 +1,1450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Color Treasure</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-top: #1a1635;
+      --bg-bottom: #050716;
+      --panel: rgba(19, 22, 48, 0.68);
+      --panel-strong: rgba(25, 29, 58, 0.86);
+      --line: rgba(255, 255, 255, 0.14);
+      --text: #f5f4ff;
+      --muted: #c8c3eb;
+      --accent: #82f7ff;
+      --accent-2: #ff9fd4;
+      --accent-3: #ffe28c;
+      --shadow: 0 24px 60px rgba(2, 4, 15, 0.42);
+      --radius-xl: 30px;
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --transition: 220ms ease;
+      --board-x: 0.5;
+      --board-y: 0.5;
+      --value-pos: 0.5;
+      --ui-font: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+      --display-font: "Georgia", "Times New Roman", serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      font-family: var(--ui-font);
+      color: var(--text);
+      background:
+        radial-gradient(circle at 20% 20%, rgba(255, 150, 213, 0.28), transparent 28%),
+        radial-gradient(circle at 80% 18%, rgba(130, 247, 255, 0.22), transparent 24%),
+        radial-gradient(circle at 50% 80%, rgba(255, 226, 140, 0.12), transparent 28%),
+        linear-gradient(180deg, var(--bg-top), var(--bg-bottom));
+      overflow-x: hidden;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      inset: auto;
+      pointer-events: none;
+      border-radius: 999px;
+      filter: blur(18px);
+      opacity: 0.55;
+      z-index: 0;
+      animation: drift 14s ease-in-out infinite alternate;
+    }
+
+    body::before {
+      width: 240px;
+      height: 240px;
+      top: 8%;
+      left: -70px;
+      background: radial-gradient(circle, rgba(130, 247, 255, 0.22), transparent 70%);
+    }
+
+    body::after {
+      width: 300px;
+      height: 300px;
+      right: -90px;
+      bottom: 8%;
+      background: radial-gradient(circle, rgba(255, 159, 212, 0.18), transparent 72%);
+      animation-duration: 17s;
+    }
+
+    @keyframes drift {
+      from {
+        transform: translateY(-6px) scale(1);
+      }
+      to {
+        transform: translateY(12px) scale(1.08);
+      }
+    }
+
+    @keyframes shimmer {
+      0%, 100% {
+        transform: translateY(0px);
+        opacity: 0.82;
+      }
+      50% {
+        transform: translateY(-6px);
+        opacity: 1;
+      }
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0 40px;
+    }
+
+    .hero-bar {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 20px;
+      animation: fadeUp 420ms ease;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-family: var(--display-font);
+      font-size: clamp(2.3rem, 4.8vw, 4.2rem);
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-shadow: 0 0 22px rgba(130, 247, 255, 0.22);
+    }
+
+    .brand p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 1rem;
+      max-width: 40rem;
+    }
+
+    .status-pill-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .pill {
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.06);
+      padding: 10px 14px;
+      border-radius: 999px;
+      backdrop-filter: blur(16px);
+      color: var(--muted);
+      font-size: 0.93rem;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .panel {
+      background: linear-gradient(180deg, rgba(28, 31, 64, 0.9), rgba(11, 13, 30, 0.82));
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius-xl);
+      backdrop-filter: blur(18px);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .panel::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.08), transparent 45%, rgba(130,247,255,0.05));
+      pointer-events: none;
+    }
+
+    .game-panel {
+      padding: 26px;
+      min-height: 760px;
+    }
+
+    .side-panel {
+      padding: 22px;
+      display: grid;
+      gap: 18px;
+      align-content: start;
+      min-height: 760px;
+    }
+
+    .section-label {
+      font-size: 0.84rem;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: rgba(245, 244, 255, 0.6);
+      margin-bottom: 10px;
+    }
+
+    .screen {
+      display: none;
+      animation: fadeUp 420ms ease;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    .screen-start {
+      display: grid;
+      align-content: center;
+      min-height: 700px;
+      gap: 22px;
+      text-align: left;
+    }
+
+    .screen-start h2,
+    .screen-results h2 {
+      font-family: var(--display-font);
+      font-size: clamp(2rem, 4vw, 3.3rem);
+      margin: 0;
+      line-height: 1.06;
+    }
+
+    .screen-start p,
+    .screen-results p,
+    .lead {
+      color: var(--muted);
+      font-size: 1.05rem;
+      line-height: 1.7;
+      max-width: 42rem;
+    }
+
+    .aurora-card {
+      background:
+        radial-gradient(circle at top left, rgba(255, 159, 212, 0.3), transparent 34%),
+        radial-gradient(circle at bottom right, rgba(130, 247, 255, 0.22), transparent 28%),
+        rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 26px;
+      padding: 24px;
+    }
+
+    .button-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    button {
+      appearance: none;
+      border: none;
+      cursor: pointer;
+      border-radius: 999px;
+      padding: 14px 22px;
+      font: inherit;
+      font-weight: 700;
+      transition: transform var(--transition), box-shadow var(--transition), opacity var(--transition), background var(--transition);
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-2px);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      color: #121427;
+      background: linear-gradient(135deg, #fff0b1, #ff9fd4 45%, #82f7ff);
+      box-shadow: 0 16px 36px rgba(145, 141, 255, 0.3);
+    }
+
+    .btn-secondary {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .turn-banner {
+      display: grid;
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+
+    .turn-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      width: fit-content;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--muted);
+    }
+
+    .orb {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ff9fd4, #82f7ff);
+      box-shadow: 0 0 16px rgba(130, 247, 255, 0.8);
+      animation: shimmer 3.2s ease-in-out infinite;
+    }
+
+    .turn-banner h2,
+    .final-prompt {
+      margin: 0;
+      font-family: var(--display-font);
+      font-size: clamp(1.7rem, 3vw, 2.6rem);
+      line-height: 1.14;
+    }
+
+    .turn-banner p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .picker-layout {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 18px;
+      align-items: stretch;
+      margin-bottom: 18px;
+    }
+
+    .picker-board-wrap {
+      position: relative;
+    }
+
+    .color-board {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      display: block;
+      border-radius: 26px;
+      cursor: crosshair;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.1), 0 20px 45px rgba(5, 6, 16, 0.32);
+      background: #666;
+    }
+
+    .board-marker {
+      position: absolute;
+      left: calc(var(--board-x) * 100%);
+      top: calc(var(--board-y) * 100%);
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.92);
+      box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.14), 0 0 18px rgba(0, 0, 0, 0.28);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .value-wrap {
+      position: relative;
+      width: 62px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .value-slider {
+      width: 100%;
+      height: 100%;
+      min-height: 260px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      cursor: ns-resize;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.1), 0 18px 35px rgba(5, 6, 16, 0.32);
+      background: linear-gradient(180deg, #ffffff, #000000);
+    }
+
+    .value-marker {
+      position: absolute;
+      left: 50%;
+      top: calc(var(--value-pos) * 100%);
+      width: 44px;
+      height: 10px;
+      border-radius: 999px;
+      border: 2px solid rgba(255,255,255,0.9);
+      background: rgba(255,255,255,0.18);
+      box-shadow: 0 0 18px rgba(0,0,0,0.35);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .selection-row {
+      display: grid;
+      grid-template-columns: minmax(180px, 240px) 1fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .selection-card,
+    .feedback-card,
+    .history-card,
+    .rules-card,
+    .results-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 24px;
+      padding: 18px;
+    }
+
+    .selection-card p,
+    .feedback-card p,
+    .history-card p,
+    .rules-card p,
+    .results-card p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .color-preview {
+      height: 170px;
+      border-radius: 22px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 18px 34px rgba(0, 0, 0, 0.22);
+      margin-bottom: 12px;
+      position: relative;
+      overflow: hidden;
+      background: #808080;
+    }
+
+    .color-preview::after,
+    .swatch::after,
+    .reveal-swatch::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.28), transparent 46%, rgba(255,255,255,0.05));
+      pointer-events: none;
+    }
+
+    .selection-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .selection-meta .soft {
+      color: rgba(245, 244, 255, 0.72);
+      font-size: 0.95rem;
+    }
+
+    .feedback-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .feedback-block {
+      display: grid;
+      gap: 8px;
+    }
+
+    .feedback-block span {
+      color: rgba(245, 244, 255, 0.74);
+      font-size: 0.83rem;
+    }
+
+    .feedback-swatch {
+      height: 190px;
+      border-radius: 24px;
+      border: 1px solid rgba(255,255,255,0.16);
+      position: relative;
+      overflow: hidden;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 24px 42px rgba(0, 0, 0, 0.2);
+      margin-bottom: 14px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+    }
+
+    .feedback-swatch.placeholder {
+      display: grid;
+      place-items: center;
+      color: rgba(245, 244, 255, 0.52);
+      font-style: italic;
+      text-align: center;
+      padding: 16px;
+    }
+
+    .feedback-copy strong {
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .history-list {
+      display: grid;
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    .history-entry {
+      padding: 16px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255,255,255,0.1);
+      display: grid;
+      gap: 12px;
+    }
+
+    .history-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .history-title {
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    .history-swatches {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .mini-swatch-block {
+      display: grid;
+      gap: 8px;
+    }
+
+    .mini-swatch-block span {
+      color: rgba(245, 244, 255, 0.74);
+      font-size: 0.83rem;
+    }
+
+    .swatch {
+      position: relative;
+      height: 74px;
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,0.12);
+      overflow: hidden;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.14);
+      background: #777;
+    }
+
+    .rules-card ul {
+      padding-left: 18px;
+      margin: 12px 0 0;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin: 20px 0;
+    }
+
+    .reveal-swatch {
+      position: relative;
+      height: 200px;
+      border-radius: 24px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.16);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 18px 34px rgba(0, 0, 0, 0.22);
+      margin-bottom: 10px;
+      background: #777;
+    }
+
+    .reveal-card h3,
+    .results-card h3,
+    .rules-card h3,
+    .history-card h3,
+    .feedback-card h3,
+    .selection-card h3 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: rgba(245, 244, 255, 0.8);
+    }
+
+    .reveal-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 24px;
+      padding: 16px;
+    }
+
+    .winner-banner {
+      padding: 18px 20px;
+      border-radius: 22px;
+      background:
+        radial-gradient(circle at top left, rgba(255, 226, 140, 0.26), transparent 36%),
+        linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03));
+      border: 1px solid rgba(255,255,255,0.15);
+      font-size: 1.08rem;
+      line-height: 1.6;
+    }
+
+    .winner-banner strong {
+      font-size: 1.24rem;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .veil {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      display: none;
+      place-items: center;
+      background:
+        radial-gradient(circle at top, rgba(130,247,255,0.18), transparent 28%),
+        linear-gradient(180deg, rgba(5, 7, 22, 0.76), rgba(3, 4, 14, 0.92));
+      backdrop-filter: blur(14px);
+      padding: 24px;
+    }
+
+    .veil.active {
+      display: grid;
+      animation: fadeUp 280ms ease;
+    }
+
+    .veil-card {
+      width: min(560px, 100%);
+      text-align: center;
+      padding: 28px;
+      border-radius: 30px;
+      background: linear-gradient(180deg, rgba(27, 31, 65, 0.95), rgba(11, 13, 30, 0.92));
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: var(--shadow);
+    }
+
+    .veil-card h2 {
+      margin: 0 0 12px;
+      font-family: var(--display-font);
+      font-size: clamp(1.8rem, 4vw, 2.5rem);
+    }
+
+    .veil-card p {
+      margin: 0 0 20px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .sound-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      user-select: none;
+      cursor: pointer;
+      color: var(--muted);
+    }
+
+    .sound-toggle input {
+      accent-color: #82f7ff;
+    }
+
+    .footnote {
+      color: rgba(245, 244, 255, 0.5);
+      font-size: 0.88rem;
+      line-height: 1.6;
+      margin-top: 10px;
+    }
+
+    .hide {
+      display: none !important;
+    }
+
+    @media (max-width: 980px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .game-panel,
+      .side-panel {
+        min-height: auto;
+      }
+
+      .results-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .app-shell {
+        width: min(100% - 20px, 1180px);
+        padding-top: 18px;
+      }
+
+      .hero-bar {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .picker-layout,
+      .selection-row {
+        grid-template-columns: 1fr;
+      }
+
+      .value-wrap {
+        width: 100%;
+      }
+
+      .value-slider {
+        min-height: 58px;
+        height: 58px;
+      }
+
+      .value-marker {
+        top: 50%;
+        left: calc(var(--value-pos) * 100%);
+        width: 12px;
+        height: 42px;
+        transform: translate(-50%, -50%);
+      }
+
+      .feedback-grid,
+      .history-swatches {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hero-bar">
+      <div class="brand">
+        <h1>Color Treasure</h1>
+        <p>A dreamy hot-seat deduction game where each shared shimmer points toward a hidden chromatic secret.</p>
+      </div>
+      <div class="status-pill-row">
+        <div class="pill" id="round-pill">Awaiting a new treasure</div>
+        <label class="sound-toggle" for="sound-enabled">
+          <input id="sound-enabled" type="checkbox">
+          <span>Soft chimes</span>
+        </label>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel game-panel">
+        <div id="screen-start" class="screen screen-start active">
+          <div class="section-label">Welcome</div>
+          <h2>Follow the glow.<br>Find the hidden color.</h2>
+          <p>
+            In each of the first three rounds, both players choose a color. The game only reveals the magical average
+            of Player 1's color, Player 2's color, and the hidden treasure color. After three glimpses, each player
+            makes one final guess. Closest guess wins.
+          </p>
+          <div class="aurora-card">
+            <p class="lead">
+              The mystery stays intact: no codes, no numbers, no helper hints. Only your eyes, your intuition, and a little shared color magic.
+            </p>
+            <div class="button-row">
+              <button class="btn-primary" id="start-game-btn">Start Game</button>
+            </div>
+            <div class="footnote">Pass the device between turns for a gentler hot-seat experience.</div>
+          </div>
+        </div>
+
+        <div id="screen-play" class="screen">
+          <div class="turn-banner">
+            <div class="turn-chip"><span class="orb"></span><span id="phase-label">Round 1</span></div>
+            <h2 id="turn-title">Player 1, choose a color</h2>
+            <p id="turn-copy">Touch the color board and choose the shade that feels right for this turn.</p>
+          </div>
+
+          <div class="picker-layout">
+            <div class="picker-board-wrap" id="board-wrap">
+              <canvas id="color-board" class="color-board" width="540" height="540" aria-label="Color selection board"></canvas>
+              <div class="board-marker" id="board-marker"></div>
+            </div>
+            <div class="value-wrap" id="slider-wrap">
+              <canvas id="value-slider" class="value-slider" width="62" height="540" aria-label="Brightness slider"></canvas>
+              <div class="value-marker" id="value-marker"></div>
+            </div>
+          </div>
+
+          <div class="selection-row">
+            <div class="selection-card">
+              <h3>Current Selection</h3>
+              <div class="color-preview" id="current-preview"></div>
+              <p id="selection-note">Choose any point in the spectrum, then confirm when you're ready.</p>
+              <div class="selection-meta">
+                <span class="soft" id="selection-role">Waiting for Player 1</span>
+                <button class="btn-primary" id="confirm-selection-btn">Confirm Color</button>
+              </div>
+            </div>
+
+            <div class="feedback-card">
+              <h3>Round Vision</h3>
+              <div class="feedback-grid">
+                <div class="feedback-block">
+                  <span>Players Mixed</span>
+                  <div class="feedback-swatch placeholder" id="feedback-pair-swatch">
+                    The blend of both players will appear here after both turns.
+                  </div>
+                </div>
+                <div class="feedback-block">
+                  <span>Treasure Blend</span>
+                  <div class="feedback-swatch placeholder" id="feedback-swatch">
+                    The 3-color shimmer will appear here after both players choose.
+                  </div>
+                </div>
+              </div>
+              <p class="feedback-copy" id="feedback-copy">
+                During rounds 1 to 3, this panel shows both the blend of the two player picks and the hidden treasure blend.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div id="screen-results" class="screen screen-results">
+          <div class="section-label">Revelation</div>
+          <h2 id="results-title">The treasure wakes.</h2>
+          <p id="results-copy">
+            The hidden color is revealed, along with each final guess. Closest to the treasure wins this dreamlike duel.
+          </p>
+
+          <div class="winner-banner" id="winner-banner"></div>
+
+          <div class="results-grid">
+            <div class="reveal-card">
+              <h3>Hidden Target</h3>
+              <div class="reveal-swatch" id="target-swatch"></div>
+              <p id="target-label"></p>
+            </div>
+            <div class="reveal-card">
+              <h3>Player 1 Guess</h3>
+              <div class="reveal-swatch" id="p1-final-swatch"></div>
+              <p id="p1-final-label"></p>
+            </div>
+            <div class="reveal-card">
+              <h3>Player 2 Guess</h3>
+              <div class="reveal-swatch" id="p2-final-swatch"></div>
+              <p id="p2-final-label"></p>
+            </div>
+          </div>
+
+          <div class="button-row">
+            <button class="btn-primary" id="restart-btn">Play Again</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel side-panel">
+        <section class="rules-card">
+          <div class="section-label">How It Works</div>
+          <h3>Deduction Rules</h3>
+          <p>The first three rounds offer only one clue each: the visible average of both player picks and the secret target color.</p>
+          <ul>
+            <li>No numeric clues appear during play.</li>
+            <li>The hidden target never appears until the result screen.</li>
+            <li>Each clue round shows both the players-only blend and the treasure blend.</li>
+            <li>After three clue rounds, each player makes one final guess.</li>
+          </ul>
+        </section>
+
+        <section class="history-card">
+          <div class="section-label">Round Memory</div>
+          <h3>History</h3>
+          <p id="history-empty">No rounds have been completed yet. The trail of color will appear here.</p>
+          <div class="history-list" id="history-list"></div>
+        </section>
+
+        <section class="results-card">
+          <div class="section-label">Turn Guide</div>
+          <h3>Hot-Seat Flow</h3>
+          <p id="guide-text">
+            Start a new game to begin. The screen will prompt each player in sequence and use a transition veil between turns to reduce spoilers.
+          </p>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <div class="veil" id="turn-veil">
+    <div class="veil-card">
+      <h2 id="veil-title">Pass to Player 2</h2>
+      <p id="veil-copy">Keep the secret a little longer. Hand over the device, then continue when ready.</p>
+      <button class="btn-primary" id="veil-continue-btn">Continue</button>
+    </div>
+  </div>
+
+  <script>
+    const appState = {
+      hiddenTarget: null,
+      phase: "start",
+      roundNumber: 1,
+      turnPlayer: 1,
+      awaitingTransition: false,
+      roundSelections: { 1: null, 2: null },
+      roundHistory: [],
+      finalGuesses: { 1: null, 2: null },
+      soundEnabled: false,
+      selection: { h: 210, s: 0.55, v: 0.88 },
+      activePointer: null
+    };
+
+    const els = {
+      screenStart: document.getElementById("screen-start"),
+      screenPlay: document.getElementById("screen-play"),
+      screenResults: document.getElementById("screen-results"),
+      startGameBtn: document.getElementById("start-game-btn"),
+      restartBtn: document.getElementById("restart-btn"),
+      roundPill: document.getElementById("round-pill"),
+      phaseLabel: document.getElementById("phase-label"),
+      turnTitle: document.getElementById("turn-title"),
+      turnCopy: document.getElementById("turn-copy"),
+      selectionRole: document.getElementById("selection-role"),
+      confirmBtn: document.getElementById("confirm-selection-btn"),
+      currentPreview: document.getElementById("current-preview"),
+      selectionNote: document.getElementById("selection-note"),
+      feedbackPairSwatch: document.getElementById("feedback-pair-swatch"),
+      feedbackSwatch: document.getElementById("feedback-swatch"),
+      feedbackCopy: document.getElementById("feedback-copy"),
+      historyList: document.getElementById("history-list"),
+      historyEmpty: document.getElementById("history-empty"),
+      guideText: document.getElementById("guide-text"),
+      winnerBanner: document.getElementById("winner-banner"),
+      resultsTitle: document.getElementById("results-title"),
+      resultsCopy: document.getElementById("results-copy"),
+      targetSwatch: document.getElementById("target-swatch"),
+      p1FinalSwatch: document.getElementById("p1-final-swatch"),
+      p2FinalSwatch: document.getElementById("p2-final-swatch"),
+      targetLabel: document.getElementById("target-label"),
+      p1FinalLabel: document.getElementById("p1-final-label"),
+      p2FinalLabel: document.getElementById("p2-final-label"),
+      veil: document.getElementById("turn-veil"),
+      veilTitle: document.getElementById("veil-title"),
+      veilCopy: document.getElementById("veil-copy"),
+      veilContinueBtn: document.getElementById("veil-continue-btn"),
+      soundEnabled: document.getElementById("sound-enabled"),
+      board: document.getElementById("color-board"),
+      valueSlider: document.getElementById("value-slider"),
+      boardMarker: document.getElementById("board-marker"),
+      valueMarker: document.getElementById("value-marker"),
+      boardWrap: document.getElementById("board-wrap"),
+      sliderWrap: document.getElementById("slider-wrap")
+    };
+
+    const boardCtx = els.board.getContext("2d");
+    const sliderCtx = els.valueSlider.getContext("2d");
+    let audioCtx;
+
+    function clamp(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
+    function hsvToRgb(h, s, v) {
+      const c = v * s;
+      const hh = (h % 360) / 60;
+      const x = c * (1 - Math.abs((hh % 2) - 1));
+      let r = 0;
+      let g = 0;
+      let b = 0;
+
+      if (hh >= 0 && hh < 1) [r, g, b] = [c, x, 0];
+      else if (hh < 2) [r, g, b] = [x, c, 0];
+      else if (hh < 3) [r, g, b] = [0, c, x];
+      else if (hh < 4) [r, g, b] = [0, x, c];
+      else if (hh < 5) [r, g, b] = [x, 0, c];
+      else [r, g, b] = [c, 0, x];
+
+      const m = v - c;
+      return {
+        r: Math.round((r + m) * 255),
+        g: Math.round((g + m) * 255),
+        b: Math.round((b + m) * 255)
+      };
+    }
+
+    function rgbToCss(rgb) {
+      return `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`;
+    }
+
+    function averageRgb(colors) {
+      const total = colors.reduce((acc, color) => {
+        acc.r += color.r;
+        acc.g += color.g;
+        acc.b += color.b;
+        return acc;
+      }, { r: 0, g: 0, b: 0 });
+
+      return {
+        r: Math.round(total.r / colors.length),
+        g: Math.round(total.g / colors.length),
+        b: Math.round(total.b / colors.length)
+      };
+    }
+
+    function rgbDistance(a, b) {
+      return Math.sqrt(
+        ((a.r - b.r) ** 2) +
+        ((a.g - b.g) ** 2) +
+        ((a.b - b.b) ** 2)
+      );
+    }
+
+    function formatRgbLabel(rgb) {
+      return `RGB ${rgb.r}, ${rgb.g}, ${rgb.b}`;
+    }
+
+    function randomColor() {
+      return {
+        r: Math.floor(Math.random() * 256),
+        g: Math.floor(Math.random() * 256),
+        b: Math.floor(Math.random() * 256)
+      };
+    }
+
+    function resetSelectionForTurn() {
+      const seedHue = Math.floor(Math.random() * 360);
+      appState.selection = {
+        h: seedHue,
+        s: 0.55,
+        v: 0.9
+      };
+      updateSelectionPreview();
+      drawBoard();
+      drawValueSlider();
+      positionMarkers();
+    }
+
+    function currentSelectionRgb() {
+      return hsvToRgb(appState.selection.h, appState.selection.s, appState.selection.v);
+    }
+
+    function setElementColor(element, rgb) {
+      element.style.background = `
+        radial-gradient(circle at 30% 25%, rgba(255,255,255,0.35), transparent 34%),
+        linear-gradient(135deg, rgba(255,255,255,0.16), rgba(255,255,255,0.02)),
+        ${rgbToCss(rgb)}
+      `;
+    }
+
+    function drawBoard() {
+      const width = els.board.width;
+      const height = els.board.height;
+      const image = boardCtx.createImageData(width, height);
+      const hue = appState.selection.h;
+      const value = appState.selection.v;
+
+      for (let y = 0; y < height; y += 1) {
+        const saturation = 1 - (y / (height - 1));
+        for (let x = 0; x < width; x += 1) {
+          const localHue = (x / (width - 1)) * 360;
+          const rgb = hsvToRgb(localHue, saturation, value);
+          const index = (y * width + x) * 4;
+          image.data[index] = rgb.r;
+          image.data[index + 1] = rgb.g;
+          image.data[index + 2] = rgb.b;
+          image.data[index + 3] = 255;
+        }
+      }
+
+      boardCtx.putImageData(image, 0, 0);
+      boardCtx.save();
+      boardCtx.globalCompositeOperation = "screen";
+      const glow = boardCtx.createRadialGradient(width * 0.25, height * 0.2, 0, width * 0.25, height * 0.2, width * 0.7);
+      glow.addColorStop(0, "rgba(255,255,255,0.14)");
+      glow.addColorStop(1, "rgba(255,255,255,0)");
+      boardCtx.fillStyle = glow;
+      boardCtx.fillRect(0, 0, width, height);
+      boardCtx.restore();
+    }
+
+    function drawValueSlider() {
+      const width = els.valueSlider.width;
+      const height = els.valueSlider.height;
+      sliderCtx.clearRect(0, 0, width, height);
+
+      const isHorizontal = window.innerWidth <= 720;
+      const gradient = isHorizontal
+        ? sliderCtx.createLinearGradient(0, 0, width, 0)
+        : sliderCtx.createLinearGradient(0, 0, 0, height);
+
+      const pure = hsvToRgb(appState.selection.h, appState.selection.s, 1);
+      gradient.addColorStop(0, "rgb(255,255,255)");
+      gradient.addColorStop(0.5, rgbToCss(pure));
+      gradient.addColorStop(1, "rgb(0,0,0)");
+
+      sliderCtx.fillStyle = gradient;
+      sliderCtx.fillRect(0, 0, width, height);
+    }
+
+    function positionMarkers() {
+      const x = appState.selection.h / 360;
+      const y = 1 - appState.selection.s;
+      const valuePos = window.innerWidth <= 720 ? appState.selection.v : 1 - appState.selection.v;
+      document.documentElement.style.setProperty("--board-x", clamp(x, 0, 1));
+      document.documentElement.style.setProperty("--board-y", clamp(y, 0, 1));
+      document.documentElement.style.setProperty("--value-pos", clamp(valuePos, 0, 1));
+    }
+
+    function updateSelectionPreview() {
+      const rgb = currentSelectionRgb();
+      setElementColor(els.currentPreview, rgb);
+    }
+
+    function updateRoundPill() {
+      if (appState.phase === "start") {
+        els.roundPill.textContent = "Awaiting a new treasure";
+      } else if (appState.phase === "results") {
+        els.roundPill.textContent = "Treasure revealed";
+      } else if (appState.phase === "final") {
+        els.roundPill.textContent = `Final Guess • Player ${appState.turnPlayer}`;
+      } else {
+        els.roundPill.textContent = `Round ${appState.roundNumber} • Player ${appState.turnPlayer}`;
+      }
+    }
+
+    function showScreen(screenName) {
+      els.screenStart.classList.toggle("active", screenName === "start");
+      els.screenPlay.classList.toggle("active", screenName === "play");
+      els.screenResults.classList.toggle("active", screenName === "results");
+    }
+
+    function syncPlayCopy() {
+      const isFinal = appState.phase === "final";
+      els.phaseLabel.textContent = isFinal ? "Final Guess" : `Round ${appState.roundNumber}`;
+      els.turnTitle.textContent = `Player ${appState.turnPlayer}, ${isFinal ? "make your final guess" : "choose a color"}`;
+      els.turnCopy.textContent = isFinal
+        ? "Pick the single color you believe is the hidden treasure. Trust your sense of the earlier shimmers."
+        : "Choose any color on the board. Once both players confirm, the game will reveal only the blended result.";
+      els.selectionRole.textContent = isFinal ? `Final guess for Player ${appState.turnPlayer}` : `Round ${appState.roundNumber} choice for Player ${appState.turnPlayer}`;
+      els.selectionNote.textContent = isFinal
+        ? "This guess decides the match. Only the result screen reveals how close each player came."
+        : "Your chosen color stays private until both players finish the round.";
+      els.feedbackCopy.textContent = isFinal
+        ? "The clue rounds are complete. Make one last elegant leap toward the hidden treasure."
+        : "During rounds 1 to 3, this panel shows both the blend of the two player picks and the hidden treasure blend.";
+      els.guideText.textContent = isFinal
+        ? "Both players now make one final guess on the same color board. The closer RGB match wins."
+        : "Each clue round has two turns. After Player 2 confirms, the averaged shimmer is revealed and saved in round history.";
+      updateRoundPill();
+    }
+
+    function renderHistory() {
+      els.historyList.innerHTML = "";
+      els.historyEmpty.classList.toggle("hide", appState.roundHistory.length > 0);
+
+      appState.roundHistory.forEach((entry) => {
+        const item = document.createElement("article");
+        item.className = "history-entry";
+
+        const top = document.createElement("div");
+        top.className = "history-top";
+        top.innerHTML = `
+          <div class="history-title">Round ${entry.round}</div>
+          <div class="pill">Dream shimmer recorded</div>
+        `;
+
+        const swatches = document.createElement("div");
+        swatches.className = "history-swatches";
+
+        [
+          ["Player 1", entry.p1],
+          ["Player 2", entry.p2],
+          ["Players Mixed", entry.pairAverage],
+          ["Treasure Blend", entry.average]
+        ].forEach(([label, rgb]) => {
+          const block = document.createElement("div");
+          block.className = "mini-swatch-block";
+          const caption = document.createElement("span");
+          caption.textContent = label;
+          const swatch = document.createElement("div");
+          swatch.className = "swatch";
+          setElementColor(swatch, rgb);
+          block.append(caption, swatch);
+          swatches.append(block);
+        });
+
+        item.append(top, swatches);
+        els.historyList.append(item);
+      });
+    }
+
+    function revealRoundAverage(pairAverage, averageColor) {
+      els.feedbackPairSwatch.classList.remove("placeholder");
+      els.feedbackPairSwatch.textContent = "";
+      setElementColor(els.feedbackPairSwatch, pairAverage);
+      els.feedbackSwatch.classList.remove("placeholder");
+      els.feedbackSwatch.textContent = "";
+      setElementColor(els.feedbackSwatch, averageColor);
+      els.feedbackCopy.innerHTML = "<strong>Two clues appear.</strong> One is the blend of both player picks, and one is the treasure blend that also includes the hidden target.";
+    }
+
+    function resetFeedbackPanel() {
+      els.feedbackPairSwatch.classList.add("placeholder");
+      els.feedbackPairSwatch.style.background = "";
+      els.feedbackPairSwatch.textContent = "The blend of both players will appear here after both turns.";
+      els.feedbackSwatch.classList.add("placeholder");
+      els.feedbackSwatch.style.background = "";
+      els.feedbackSwatch.textContent = "The 3-color shimmer will appear here after both players choose.";
+      els.feedbackCopy.textContent = "During rounds 1 to 3, this panel shows both the blend of the two player picks and the hidden treasure blend.";
+    }
+
+    function showTransition(nextPlayer, copy) {
+      appState.awaitingTransition = true;
+      els.veilTitle.textContent = `Pass to Player ${nextPlayer}`;
+      els.veilCopy.textContent = copy;
+      els.veil.classList.add("active");
+    }
+
+    function hideTransition() {
+      appState.awaitingTransition = false;
+      els.veil.classList.remove("active");
+    }
+
+    function startGame() {
+      appState.hiddenTarget = randomColor();
+      appState.phase = "round";
+      appState.roundNumber = 1;
+      appState.turnPlayer = 1;
+      appState.awaitingTransition = false;
+      appState.roundSelections = { 1: null, 2: null };
+      appState.roundHistory = [];
+      appState.finalGuesses = { 1: null, 2: null };
+      hideTransition();
+      resetFeedbackPanel();
+      resetSelectionForTurn();
+      syncPlayCopy();
+      renderHistory();
+      showScreen("play");
+      playTone([740, 980], 0.12);
+    }
+
+    function beginNextTurn() {
+      resetSelectionForTurn();
+      syncPlayCopy();
+      showScreen("play");
+    }
+
+    function completeRound() {
+      const p1 = appState.roundSelections[1];
+      const p2 = appState.roundSelections[2];
+      const pairAverage = averageRgb([p1, p2]);
+      const average = averageRgb([p1, p2, appState.hiddenTarget]);
+
+      appState.roundHistory.push({
+        round: appState.roundNumber,
+        p1,
+        p2,
+        pairAverage,
+        average
+      });
+
+      revealRoundAverage(pairAverage, average);
+      renderHistory();
+      playTone([620, 820, 1040], 0.12);
+
+      if (appState.roundNumber < 3) {
+        appState.roundNumber += 1;
+        appState.turnPlayer = 1;
+        appState.roundSelections = { 1: null, 2: null };
+        syncPlayCopy();
+        showTransition(1, "A new clue round begins. Let the next player approach the color board with fresh eyes.");
+      } else {
+        appState.phase = "final";
+        appState.turnPlayer = 1;
+        appState.roundSelections = { 1: null, 2: null };
+        syncPlayCopy();
+        showTransition(1, "The clue rounds are complete. Both players now make one final guess toward the hidden treasure.");
+      }
+    }
+
+    function finishGame() {
+      appState.phase = "results";
+
+      const p1Distance = rgbDistance(appState.finalGuesses[1], appState.hiddenTarget);
+      const p2Distance = rgbDistance(appState.finalGuesses[2], appState.hiddenTarget);
+      const delta = Math.abs(p1Distance - p2Distance);
+      const isTie = delta < 0.000001;
+
+      let bannerText = "";
+      if (isTie) {
+        bannerText = "<strong>It is a tie.</strong>Both players landed equally close to the hidden treasure.";
+        playTone([520, 660, 780], 0.16);
+      } else {
+        const winner = p1Distance < p2Distance ? 1 : 2;
+        bannerText = `<strong>Player ${winner} wins.</strong>Their final guess drifted closest to the hidden treasure color.`;
+        playTone(winner === 1 ? [720, 920, 1180] : [680, 880, 1120], 0.16);
+      }
+
+      els.winnerBanner.innerHTML = `${bannerText}<br>Player 1 distance: ${p1Distance.toFixed(2)}<br>Player 2 distance: ${p2Distance.toFixed(2)}`;
+      setElementColor(els.targetSwatch, appState.hiddenTarget);
+      setElementColor(els.p1FinalSwatch, appState.finalGuesses[1]);
+      setElementColor(els.p2FinalSwatch, appState.finalGuesses[2]);
+      els.targetLabel.textContent = formatRgbLabel(appState.hiddenTarget);
+      els.p1FinalLabel.textContent = `${formatRgbLabel(appState.finalGuesses[1])} • Distance ${p1Distance.toFixed(2)}`;
+      els.p2FinalLabel.textContent = `${formatRgbLabel(appState.finalGuesses[2])} • Distance ${p2Distance.toFixed(2)}`;
+      els.resultsTitle.textContent = isTie ? "A shared sparkle." : "The treasure wakes.";
+      els.resultsCopy.textContent = "The hidden color and both final guesses are now revealed for full transparency.";
+      updateRoundPill();
+      hideTransition();
+      showScreen("results");
+    }
+
+    function confirmSelection() {
+      const rgb = currentSelectionRgb();
+
+      if (appState.phase === "round") {
+        appState.roundSelections[appState.turnPlayer] = rgb;
+        playTone([460, 620], 0.09);
+
+        if (appState.turnPlayer === 1) {
+          appState.turnPlayer = 2;
+          showTransition(2, "Player 1's choice is set. Pass the device, then let Player 2 choose without peeking at the earlier pick.");
+        } else {
+          completeRound();
+        }
+      } else if (appState.phase === "final") {
+        appState.finalGuesses[appState.turnPlayer] = rgb;
+        playTone([560, 760], 0.09);
+
+        if (appState.turnPlayer === 1) {
+          appState.turnPlayer = 2;
+          showTransition(2, "Player 1's final guess is locked in. Pass the device for Player 2's final guess.");
+        } else {
+          finishGame();
+        }
+      }
+    }
+
+    function updateBoardFromPointer(clientX, clientY) {
+      const rect = els.board.getBoundingClientRect();
+      const x = clamp((clientX - rect.left) / rect.width, 0, 1);
+      const y = clamp((clientY - rect.top) / rect.height, 0, 1);
+      appState.selection.h = x * 360;
+      appState.selection.s = 1 - y;
+      updateSelectionPreview();
+      drawValueSlider();
+      positionMarkers();
+    }
+
+    function updateValueFromPointer(clientX, clientY) {
+      const rect = els.valueSlider.getBoundingClientRect();
+      const isHorizontal = window.innerWidth <= 720;
+      let ratio;
+
+      if (isHorizontal) {
+        ratio = clamp((clientX - rect.left) / rect.width, 0, 1);
+      } else {
+        ratio = 1 - clamp((clientY - rect.top) / rect.height, 0, 1);
+      }
+
+      appState.selection.v = ratio;
+      updateSelectionPreview();
+      drawBoard();
+      positionMarkers();
+    }
+
+    function attachCanvasControls(canvas, updater) {
+      canvas.addEventListener("pointerdown", (event) => {
+        canvas.setPointerCapture(event.pointerId);
+        appState.activePointer = event.pointerId;
+        updater(event.clientX, event.clientY);
+      });
+
+      canvas.addEventListener("pointermove", (event) => {
+        if (appState.activePointer === event.pointerId) {
+          updater(event.clientX, event.clientY);
+        }
+      });
+
+      const clearPointer = (event) => {
+        if (appState.activePointer === event.pointerId) {
+          appState.activePointer = null;
+        }
+      };
+
+      canvas.addEventListener("pointerup", clearPointer);
+      canvas.addEventListener("pointercancel", clearPointer);
+    }
+
+    function playTone(frequencies, durationSeconds) {
+      if (!appState.soundEnabled) return;
+
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const now = audioCtx.currentTime;
+        frequencies.forEach((frequency, index) => {
+          const oscillator = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          oscillator.type = "sine";
+          oscillator.frequency.value = frequency;
+          gain.gain.value = 0.0001;
+          oscillator.connect(gain);
+          gain.connect(audioCtx.destination);
+          const start = now + index * 0.025;
+          gain.gain.exponentialRampToValueAtTime(0.028, start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + durationSeconds);
+          oscillator.start(start);
+          oscillator.stop(start + durationSeconds + 0.04);
+        });
+      } catch (error) {
+        console.warn("Audio unavailable", error);
+      }
+    }
+
+    function handleResize() {
+      drawBoard();
+      drawValueSlider();
+      positionMarkers();
+    }
+
+    els.startGameBtn.addEventListener("click", startGame);
+    els.restartBtn.addEventListener("click", startGame);
+    els.confirmBtn.addEventListener("click", confirmSelection);
+    els.veilContinueBtn.addEventListener("click", () => {
+      hideTransition();
+      beginNextTurn();
+    });
+    els.soundEnabled.addEventListener("change", (event) => {
+      appState.soundEnabled = event.target.checked;
+      if (appState.soundEnabled) {
+        playTone([660, 880], 0.08);
+      }
+    });
+
+    attachCanvasControls(els.board, updateBoardFromPointer);
+    attachCanvasControls(els.valueSlider, updateValueFromPointer);
+    window.addEventListener("resize", handleResize);
+
+    resetSelectionForTurn();
+    showScreen("start");
+  </script>
+</body>
+</html>
